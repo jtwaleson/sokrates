@@ -25,4 +25,4 @@ COPY --from=build /build/cli/target/cli-1.0-jar-with-dependencies.jar sokrates-c
 ENV GRAPHVIZ_DOT="/usr/bin/dot"
 
 # Define the entry point for the container
-ENTRYPOINT ["java", "-jar", "/app/sokrates-cli.jar"]
+ENTRYPOINT ["java", "-Xmx40g", "-jar", "/app/sokrates-cli.jar"]
