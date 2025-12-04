@@ -20,6 +20,12 @@ import nl.obren.sokrates.sourcecode.metrics.MetricsList;
 import java.util.*;
 
 public class DuplicationAnalyzer extends Analyzer {
+    
+
+
+    // Limit file blocks per duplicate to avoid O(n²) memory explosion for highly duplicated patterns
+    private static final int MAX_FILE_BLOCKS_FOR_PAIRING = 100;
+
     private final StringBuffer textSummary;
     private final CodeConfiguration codeConfiguration;
     private final MetricsList metricsList;
@@ -182,27 +188,30 @@ public class DuplicationAnalyzer extends Analyzer {
     private Map<String, DuplicationInstance> merge(List<DuplicationInstance> duplicates) {
         Map<String, DuplicationInstance> merged = new HashMap<>();
         duplicates.forEach(d -> {
-            d.getDuplicatedFileBlocks().forEach(file1 -> {
-                d.getDuplicatedFileBlocks().stream()
-                        .filter(file2 -> !(file1 == file2 && file1.getStartLine() == file2.getStartLine()))
-                        .forEach(file2 -> {
-                            String key = getPairKey(file1, file2, 0);
-                            if (!merged.containsKey(key)) {
-                                DuplicationInstance duplicationInstance = new DuplicationInstance();
-                                String path1 = file1.getSourceFile().getRelativePath();
-                                String path2 = file2.getSourceFile().getRelativePath();
-                                if (path1.compareTo(path2) <= 0) {
-                                    duplicationInstance.getDuplicatedFileBlocks().add(copyOf(file1));
-                                    duplicationInstance.getDuplicatedFileBlocks().add(copyOf(file2));
-                                } else {
-                                    duplicationInstance.getDuplicatedFileBlocks().add(copyOf(file2));
-                                    duplicationInstance.getDuplicatedFileBlocks().add(copyOf(file1));
-                                }
-                                duplicationInstance.setBlockSize(d.getBlockSize());
-                                merged.put(key, duplicationInstance);
-                            }
-                        });
-            });
+            List<DuplicatedFileBlock> blocks = d.getDuplicatedFileBlocks();
+            // Limit the number of blocks to avoid O(n²) memory explosion for highly duplicated patterns
+            int limit = Math.min(blocks.size(), MAX_FILE_BLOCKS_FOR_PAIRING);
+            for (int i = 0; i < limit; i++) {
+                DuplicatedFileBlock file1 = blocks.get(i);
+                for (int j = i + 1; j < limit; j++) {
+                    DuplicatedFileBlock file2 = blocks.get(j);
+                    String key = getPairKey(file1, file2, 0);
+                    if (!merged.containsKey(key)) {
+                        DuplicationInstance duplicationInstance = new DuplicationInstance();
+                        String path1 = file1.getSourceFile().getRelativePath();
+                        String path2 = file2.getSourceFile().getRelativePath();
+                        if (path1.compareTo(path2) <= 0) {
+                            duplicationInstance.getDuplicatedFileBlocks().add(copyOf(file1));
+                            duplicationInstance.getDuplicatedFileBlocks().add(copyOf(file2));
+                        } else {
+                            duplicationInstance.getDuplicatedFileBlocks().add(copyOf(file2));
+                            duplicationInstance.getDuplicatedFileBlocks().add(copyOf(file1));
+                        }
+                        duplicationInstance.setBlockSize(d.getBlockSize());
+                        merged.put(key, duplicationInstance);
+                    }
+                }
+            }
         });
         return merged;
     }
