@@ -249,7 +249,8 @@ public class FileChurnReportGenerator {
 
             codeAnalysisResults.getFilesAnalysisResults().getAllFiles().forEach(sourceFile -> {
                 linesOfCodeMap.put(sourceFile.getRelativePath(), sourceFile.getLinesOfCode());
-                countributorsCountMap.put(sourceFile.getRelativePath(), sourceFile.getFileModificationHistory().countContributors());
+                FileModificationHistory history = sourceFile.getFileModificationHistory();
+                countributorsCountMap.put(sourceFile.getRelativePath(), history != null ? history.countContributors() : 0);
             });
             ProcessingStopwatch.start("reporting/file update frequency/correlations");
             correlationDiagramGenerator.addCorrelations("File Size vs. Number of Changes", "lines of code", "# changes",
