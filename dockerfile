@@ -5,7 +5,7 @@ WORKDIR /build
 COPY . .
 
 # Build the project with Maven
-RUN mvn clean install -DskipTests
+RUN --mount=type=cache,target=/root/.m2/repository mvn clean install -DskipTests
 
 # Stage 2: Setup the runtime environment
 FROM eclipse-temurin:11-jre-noble
